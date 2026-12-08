@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>myGold5</title>
+<meta name="claude:search" content="myGold5 adalah dasbor harga emas Indonesia untuk ponsel dan tablet. Menampilkan harga Tabungan Emas Pegadaian, emas batangan Antam, UBS dan Galeri 24, serta harga emas dunia dan kurs dari Google Finance. Ada grafik harga 1 minggu, 1 bulan, 3 bulan, 1 tahun dan 5 tahun, perkiraan harga 7 hari ke depan, dan kalkulator gram ke rupiah. Gold price tracker, pemantau harga emas.">
+<meta name="theme-color" content="#C8952B">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="myGold5">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="ikon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;700;800&family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Tata letak: satu kolom di ponsel, grid 12 kolom di tablet. Satu elemen berani (kartu harga
+   berbentuk batangan emas bercap), sisanya tenang di atas kertas batu dan tinta biru tua. */
+:root {
+  color-scheme: light;
+  --bg: #EDEBE4;
+  --card: #FBFAF6;
+  --ink: #1A2030;
+  --ink-2: #596173;
+  --line: #DAD6CB;
+  --accent: #8F6400;
+  --bar-a: #F7DC86; --bar-b: #E3B747; --bar-c: #C8952B; --bar-ink: #2A1E02;
+  --s-beli: #B57F00; --s-jual: #D6457F; --s-dunia: #257DE0;
+  --up: #0B7A3B; --down: #C2362F; --warn: #A35A00;
+  --f-display: "Big Shoulders Display", "Barlow Condensed", "Arial Narrow", "Helvetica Neue", sans-serif;
+  --f-body: "Hanken Grotesk", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #0C1018; --card: #151A24; --ink: #ECEEF3; --ink-2: #9BA4B6; --line: #272E3C;
+    --accent: #E4B846;
+    --s-beli: #C8930F; --s-jual: #E24D8B; --s-dunia: #338CED;
+    --up: #3CCB7F; --down: #FF7A70; --warn: #F0A63C;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0C1018; --card: #151A24; --ink: #ECEEF3; --ink-2: #9BA4B6; --line: #272E3C;
+  --accent: #E4B846;
+  --s-beli: #C8930F; --s-jual: #E24D8B; --s-dunia: #338CED;
+  --up: #3CCB7F; --down: #FF7A70; --warn: #F0A63C;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--f-body); font-size: 15px; line-height: 1.45; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--s-dunia); outline-offset: 2px; }
+.num { font-variant-numeric: tabular-nums; }
+.wrap { max-width: 1120px; margin: 0 auto; padding: 14px 16px 40px; display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
+
+/* Kepala */
+.top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.brand { display: flex; align-items: baseline; gap: 2px; font-family: var(--f-display); font-weight: 800; font-size: 30px; letter-spacing: .01em; line-height: 1; }
+.brand .five { display: inline-grid; place-items: center; margin-left: 5px; width: 30px; height: 30px; border-radius: 50%; font-size: 21px; color: var(--bar-ink);
+  background: radial-gradient(circle at 32% 28%, var(--bar-a), var(--bar-b) 55%, var(--bar-c)); box-shadow: inset 0 0 0 2px rgba(42,30,2,.28), inset 0 0 0 3.5px rgba(255,255,255,.3); align-self: center; }
+.status { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); font-size: 13px; color: var(--ink-2); }
+.status b { color: var(--ink); font-weight: 600; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--up); flex: none; }
+.status.stale .dot { background: var(--warn); }
+@media (prefers-reduced-motion: no-preference) { .status:not(.stale) .dot { animation: pulse 2.4s ease-in-out infinite; } }
+@keyframes pulse { 50% { opacity: .35; } }
+
+/* Kartu umum */
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px; min-width: 0; }
+.eyebrow { font-family: var(--f-display); font-weight: 700; font-size: 15px; letter-spacing: .09em; text-transform: uppercase; color: var(--ink-2); margin: 0; }
+.h { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+.h h2 { font-family: var(--f-display); font-weight: 700; font-size: 22px; letter-spacing: .04em; text-transform: uppercase; margin: 0; text-wrap: balance; }
+.h small, .note { font-size: 12.5px; color: var(--ink-2); }
+.note { margin: 10px 0 0; max-width: 68ch; }
+
+/* Batangan emas: satu-satunya elemen berani */
+.bar { position: relative; border-radius: 16px; padding: 18px 18px 16px; color: var(--bar-ink); min-width: 0;
+  background: linear-gradient(128deg, var(--bar-a) 0%, var(--bar-b) 34%, var(--bar-c) 68%, #E6C058 100%);
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.55), inset 0 0 0 7px rgba(255,255,255,.13), inset 0 0 0 8px rgba(42,30,2,.16), 0 10px 24px -14px rgba(120,84,0,.7); }
+.bar .rowtop { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-family: var(--f-display); font-weight: 700; letter-spacing: .1em; text-transform: uppercase; font-size: 14px; }
+.bar .fine { border: 1.5px solid rgba(42,30,2,.55); border-radius: 999px; padding: 1px 9px; font-size: 13px; white-space: nowrap; }
+.bar .lbl { margin: 16px 0 0; font-size: 13px; font-weight: 600; letter-spacing: .02em; }
+.bar .price { font-family: var(--f-display); font-weight: 800; font-size: clamp(46px, 13.5vw, 68px); line-height: .98; letter-spacing: .005em; text-shadow: 0 1px 0 rgba(255,255,255,.5), 0 -1px 0 rgba(42,30,2,.12); margin: 2px 0 8px; }
+.bar .price { white-space: nowrap; }
+.bar .price span { font-size: .42em; font-weight: 700; letter-spacing: .04em; margin-left: 4px; }
+.pill { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; font-size: 13px; font-weight: 600; }
+.bar .pill { background: rgba(42,30,2,.9); color: #FFF6DA; }
+.bar .split { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; padding-top: 12px; border-top: 1.5px solid rgba(42,30,2,.28); }
+.bar .split p { margin: 0; font-size: 12.5px; font-weight: 600; }
+.bar .split strong { display: block; font-family: var(--f-display); font-weight: 700; font-size: 25px; line-height: 1.1; }
+.bar .asof { margin: 12px 0 0; font-size: 12px; font-weight: 500; opacity: .85; }
+
+/* Ubin */
+.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; min-width: 0; }
+.tile { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 13px 14px; min-width: 0; }
+.tile.wide { grid-column: 1 / -1; }
+.tile .v { font-family: var(--f-display); font-weight: 700; font-size: 30px; line-height: 1.1; margin: 4px 0 2px; }
+.tile .v small { font-size: .5em; letter-spacing: .05em; color: var(--ink-2); margin-left: 3px; }
+.tile .sub { font-size: 12.5px; color: var(--ink-2); margin: 0; }
+.chg { font-weight: 600; white-space: nowrap; }
+.chg.up { color: var(--up); } .chg.down { color: var(--down); } .chg.flat { color: var(--ink-2); }
+
+/* Kontrol */
+.seg { display: flex; gap: 4px; padding: 4px; background: var(--bg); border-radius: 11px; overflow-x: auto; scrollbar-width: none; }
+.seg::-webkit-scrollbar { display: none; }
+.seg button { flex: 1 0 auto; border: 0; background: transparent; padding: 8px 7px; border-radius: 8px; font-size: 13.5px; font-weight: 600; color: var(--ink-2); white-space: nowrap; min-height: 38px; }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--card); }
+.seg button:disabled { opacity: .4; cursor: not-allowed; }
+.legend { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 4px; }
+.legend button { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--line); background: transparent; border-radius: 999px; padding: 6px 12px 6px 10px; font-size: 13px; min-height: 36px; }
+.legend button i { width: 14px; height: 3px; border-radius: 2px; background: var(--c); flex: none; }
+.legend button[aria-pressed="false"] { color: var(--ink-2); text-decoration: line-through; }
+.legend button[aria-pressed="false"] i { background: var(--line); }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+.stats p { margin: 0; font-size: 12px; color: var(--ink-2); }
+.stats strong { display: block; font-size: 15px; color: var(--ink); font-weight: 600; }
+
+/* Grafik */
+.plot { position: relative; width: 100%; }
+.plot svg { display: block; width: 100%; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.plot .grid { stroke: var(--line); stroke-width: 1; }
+.plot .axis { fill: var(--ink-2); font-size: 11px; font-family: var(--f-body); font-variant-numeric: tabular-nums; }
+.plot .ln { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.plot .end { stroke: var(--card); stroke-width: 2; }
+.plot .cross { stroke: var(--ink-2); stroke-width: 1; stroke-dasharray: 3 3; }
+.plot .today { stroke: var(--ink-2); stroke-width: 1; stroke-dasharray: 2 4; }
+.tip { position: absolute; top: 4px; pointer-events: none; background: var(--ink); color: var(--card); border-radius: 9px; padding: 8px 10px; font-size: 12.5px; line-height: 1.5; white-space: nowrap; z-index: 2; box-shadow: 0 6px 18px -8px rgba(0,0,0,.5); }
+.tip b { display: block; font-weight: 600; margin-bottom: 2px; }
+.tip span { display: flex; align-items: center; gap: 7px; }
+.tip i { width: 10px; height: 3px; border-radius: 2px; background: var(--c); flex: none; }
+details { margin-top: 12px; }
+summary { cursor: pointer; font-size: 13px; font-weight: 600; color: var(--ink-2); padding: 6px 0; }
+.scroll { overflow: auto; max-height: 280px; border: 1px solid var(--line); border-radius: 10px; margin-top: 6px; }
+table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
+th, td { padding: 9px 12px; text-align: right; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th:first-child, td:first-child { text-align: left; }
+th { position: sticky; top: 0; background: var(--card); font-size: 12px; font-weight: 600; color: var(--ink-2); z-index: 1; }
+tr:last-child td { border-bottom: 0; }
+
+/* Perkiraan */
+.verdict { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 4px; }
+.verdict .big { font-family: var(--f-display); font-weight: 800; font-size: 38px; line-height: 1; }
+.verdict .pill { border: 1.5px solid currentColor; }
+.verdict .pill.up { color: var(--up); } .verdict .pill.down { color: var(--down); } .verdict .pill.flat { color: var(--ink-2); }
+.lead { margin: 6px 0 12px; font-size: 13.5px; color: var(--ink-2); max-width: 62ch; }
+.lead b { color: var(--ink); font-weight: 600; }
+
+/* Kalkulator */
+.calc label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+.field { display: flex; align-items: center; gap: 8px; border: 1.5px solid var(--line); border-radius: 11px; padding: 4px 12px; background: var(--bg); }
+.field:focus-within { border-color: var(--accent); }
+.field input { flex: 1; min-width: 0; border: 0; background: transparent; font-family: var(--f-display); font-weight: 700; font-size: 30px; padding: 4px 0; outline: none; }
+.field span { color: var(--ink-2); font-weight: 600; }
+.quick { display: flex; gap: 6px; flex-wrap: wrap; margin: 10px 0 14px; }
+.quick button { border: 1px solid var(--line); background: transparent; border-radius: 999px; padding: 6px 13px; font-size: 13px; font-weight: 600; min-height: 36px; }
+.out { display: grid; gap: 0; margin: 0; }
+.out div { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-top: 1px solid var(--line); }
+.out dt { color: var(--ink-2); font-size: 13.5px; } .out dd { margin: 0; font-weight: 600; text-align: right; }
+
+footer { font-size: 12.5px; color: var(--ink-2); padding: 4px 2px 0; max-width: 78ch; }
+footer a { color: inherit; text-underline-offset: 2px; }
+footer p { margin: 0 0 6px; }
+.err { border: 1.5px solid var(--down); border-radius: 14px; padding: 16px; background: var(--card); }
+
+@media (min-width: 560px) { .tiles { grid-template-columns: repeat(3, 1fr); } .tile.wide { grid-column: auto; } }
+@media (min-width: 860px) {
+  .wrap { grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 16px; padding: 20px 24px 48px; }
+  .top, footer, .err { grid-column: 1 / -1; }
+  .bar { grid-column: span 5; } .tiles { grid-column: span 7; grid-template-columns: 1fr 1fr; align-content: stretch; }
+  .tile.wide { grid-column: 1 / -1; } .tile .v { font-size: 36px; }
+  #sec-grafik { grid-column: span 7; } #sec-perkiraan { grid-column: span 5; }
+  #sec-batangan { grid-column: span 7; } #sec-kalkulator { grid-column: span 5; }
+  .bar .price { font-size: clamp(42px, 5.3vw, 66px); }
+  .wrap { align-items: start; } .bar, .tiles { align-self: stretch; }
+}
+</style>
+</head>
+<body>
+<div class="wrap" id="app">
+  <header class="top">
+    <div class="brand" aria-label="myGold5">myGold<span class="five" aria-hidden="true">5</span></div>
+    <div class="status" id="status" role="status"><span class="dot"></span><span id="status-text">Memuat data…</span></div>
+  </header>
+
+  <section class="bar" id="hero" aria-label="Harga Tabungan Emas Pegadaian">
+    <div class="rowtop"><span>Tabungan Emas Pegadaian</span><span class="fine">Emas 24K</span></div>
+    <p class="lbl">Harga beli per gram</p>
+    <div class="price num" id="h-beli">Rp –</div>
+    <span class="pill num" id="h-chg">–</span>
+    <div class="split">
+      <p>Jual kembali (buyback)<strong class="num" id="h-jual">–</strong></p>
+      <p>Selisih beli–jual<strong class="num" id="h-spread">–</strong></p>
+    </div>
+    <p class="asof" id="h-asof"></p>
+  </section>
+
+  <div class="tiles" id="tiles">
+    <div class="tile wide">
+      <p class="eyebrow">Emas dunia · Google Finance</p>
+      <p class="v num" id="t-idr">–</p>
+      <p class="sub num" id="t-usd">–</p>
+    </div>
+    <div class="tile">
+      <p class="eyebrow">Kurs USD/IDR</p>
+      <p class="v num" id="t-fx">–</p>
+      <p class="sub num" id="t-fxsub">–</p>
+    </div>
+    <div class="tile">
+      <p class="eyebrow">Premi Pegadaian</p>
+      <p class="v num" id="t-prem">–</p>
+      <p class="sub" id="t-premsub">Harga beli dibanding emas dunia</p>
+    </div>
+  </div>
+
+  <section class="card" id="sec-grafik">
+    <div class="h"><h2>Grafik harga</h2><small>Rupiah per gram</small></div>
+    <div class="seg" id="range" role="group" aria-label="Rentang waktu"></div>
+    <div class="legend" id="legend" role="group" aria-label="Seri yang ditampilkan"></div>
+    <div class="plot" id="plot-main"></div>
+    <div class="stats" id="stats"></div>
+    <p class="note" id="range-note" hidden></p>
+    <details id="tbl-main"><summary>Lihat tabel data</summary><div class="scroll"><table id="tbl-main-t"></table></div></details>
+  </section>
+
+  <section class="card" id="sec-perkiraan">
+    <div class="h"><h2>Perkiraan 7 hari</h2><small id="f-target-lbl">Harga beli Pegadaian</small></div>
+    <div class="seg" id="ftarget" role="group" aria-label="Harga yang diperkirakan"></div>
+    <div style="height:12px"></div>
+    <div class="verdict"><span class="big num" id="f-big">–</span><span class="pill" id="f-dir">–</span></div>
+    <p class="lead" id="f-lead"></p>
+    <div class="plot" id="plot-fc"></div>
+    <details open><summary>Perkiraan per hari</summary><div class="scroll"><table id="f-table"></table></div></details>
+    <p class="note" id="f-acc"></p>
+    <details><summary>Cara menghitung</summary>
+      <p class="note">Perkiraan memakai pemulusan eksponensial ganda dengan tren teredam (metode Holt) pada logaritma harga harian Pegadaian. Parameternya dipilih dari data lama, lalu diuji pada 90 hari terakhir yang tidak ikut dipakai memilih. Rentang 80% diambil dari besarnya kesalahan pada uji itu. Harga emas bergerak mendekati acak dalam jangka pendek, jadi baca rentangnya, bukan hanya angka tengahnya. Ini bukan saran investasi.</p>
+    </details>
+  </section>
+
+  <section class="card" id="sec-batangan">
+    <div class="h"><h2>Emas batangan</h2><small id="b-asof"></small></div>
+    <div class="seg" id="merek" role="group" aria-label="Merek emas batangan"></div>
+    <div class="scroll" style="max-height:none;margin-top:12px"><table id="b-table"></table></div>
+    <p class="note">Harga jual emas batangan di Pegadaian menurut berat kepingan. Ukuran yang tidak tersedia hari ini tidak ditampilkan.</p>
+  </section>
+
+  <section class="card calc" id="sec-kalkulator">
+    <div class="h"><h2>Kalkulator</h2><small>Tabungan Emas</small></div>
+    <label for="calc-gram">Berat emas</label>
+    <div class="field"><input id="calc-gram" type="text" inputmode="decimal" autocomplete="off" value="10" aria-describedby="calc-hint"><span>gram</span></div>
+    <div class="quick" id="calc-quick" role="group" aria-label="Pilih berat cepat"></div>
+    <dl class="out">
+      <div><dt>Biaya membeli</dt><dd class="num" id="c-beli">–</dd></div>
+      <div><dt>Nilai jual kembali</dt><dd class="num" id="c-jual">–</dd></div>
+      <div><dt>Selisih</dt><dd class="num" id="c-selisih">–</dd></div>
+    </dl>
+    <p class="note" id="calc-hint">Dihitung dari harga Tabungan Emas hari ini, belum termasuk biaya administrasi.</p>
+  </section>
+
+  <footer>
+    <p>Sumber: <a href="https://sahabat.pegadaian.co.id/harga-emas">Pegadaian, Harga Emas Hari Ini</a> untuk Tabungan Emas dan emas batangan; <a href="https://www.google.com/finance/quote/GCW00:COMEX">Google Finance</a> untuk emas dunia (kontrak berjangka COMEX) dan <a href="https://www.google.com/finance/quote/USD-IDR">kurs USD/IDR</a>. Emas dunia per gram = harga per troy ounce × kurs ÷ 31,1035.</p>
+    <p id="foot-time"></p>
+    <p>myGold5 adalah alat pantau pribadi, tidak berafiliasi dengan Pegadaian maupun Google. Angka dapat berbeda dari harga transaksi di gerai. Bukan saran investasi.</p>
+  </footer>
+</div>
+
+<script src="data.js"></script>
+<script>
+(function () {
+  'use strict';
+  var D = window.MYGOLD5_DATA;
+  var $ = function (id) { return document.getElementById(id); };
+  var NS = 'http://www.w3.org/2000/svg';
+  var DAY = 86400000;
+
+  function h(tag, attrs, kids) {
+    var e = document.createElement(tag);
+    for (var k in attrs || {}) { if (k === 'text') e.textContent = attrs[k]; else e.setAttribute(k, attrs[k]); }
+    (kids || []).forEach(function (c) { e.appendChild(typeof c === 'string' ? document.createTextNode(c) : c); });
+    return e;
+  }
+  function s(tag, attrs) { var e = document.createElementNS(NS, tag); for (var k in attrs || {}) e.setAttribute(k, attrs[k]); return e; }
+
+  if (!D || !D.peg || !D.peg.hist) {
+    var app = $('app');
+    Array.prototype.slice.call(app.children).forEach(function (c) { if (!c.classList.contains('top')) c.remove(); });
+    app.appendChild(h('div', { 'class': 'err' }, [h('strong', { text: 'Data harga belum bisa dimuat.' }), h('p', { 'class': 'note', text: 'Berkas data tidak terbaca. Buka ulang halaman ini beberapa saat lagi.' })]));
+    $('status-text').textContent = 'Data tidak tersedia'; $('status').classList.add('stale');
+    return;
+  }
+
+  /* ---------- format ---------- */
+  var rp = function (n) { return 'Rp ' + Math.round(n).toLocaleString('id-ID'); };
+  var num = function (n, d) { return Number(n).toLocaleString('id-ID', { minimumFractionDigits: d, maximumFractionDigits: d }); };
+  var pct = function (p, d) { return (p > 0 ? '+' : p < 0 ? '−' : '') + num(Math.abs(p), d == null ? 2 : d) + '%'; };
+  var arrow = function (p) { return p > 0 ? '▲' : p < 0 ? '▼' : '■'; };
+  var cls = function (p) { return p > 0 ? 'up' : p < 0 ? 'down' : 'flat'; };
+  var dms = function (x) { return Date.UTC(+x.slice(0, 4), +x.slice(5, 7) - 1, +x.slice(8, 10)); };
+  var fD = new Intl.DateTimeFormat('id-ID', { timeZone: 'UTC', day: 'numeric', month: 'short' });
+  var fDY = new Intl.DateTimeFormat('id-ID', { timeZone: 'UTC', day: 'numeric', month: 'short', year: 'numeric' });
+  var fMY = new Intl.DateTimeFormat('id-ID', { timeZone: 'UTC', month: 'short', year: '2-digit' });
+  var fWD = new Intl.DateTimeFormat('id-ID', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short' });
+  var fT = new Intl.DateTimeFormat('id-ID', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit' });
+  var fDT = new Intl.DateTimeFormat('id-ID', { timeZone: 'Asia/Jakarta', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  var wib = function (ms) { return fDT.format(ms) + ' WIB'; };
+
+  /* ---------- keadaan tampilan ---------- */
+  var RANGES = [['1m', 'Minggu', 7, '1 minggu'], ['1b', 'Bulan', 30, '1 bulan'], ['3b', '3 Bulan', 90, '3 bulan'], ['1t', 'Tahun', 365, '1 tahun'], ['5t', '5 Tahun', 1830, '5 tahun']];
+  var SERIES = [
+    { key: 'beli', name: 'Beli Pegadaian', color: 'var(--s-beli)' },
+    { key: 'jual', name: 'Jual kembali', color: 'var(--s-jual)' },
+    { key: 'dunia', name: 'Emas dunia', color: 'var(--s-dunia)' }
+  ];
+  var st = { range: '1b', hide: {}, merek: 0, ftarget: 'beli', gram: '10' };
+  try { var saved = JSON.parse(localStorage.getItem('mygold5-ui') || 'null'); if (saved) Object.assign(st, saved); } catch (e) {}
+  var hot = window.claude && window.claude.hot;
+  if (hot && hot.data && typeof hot.data === 'object') Object.assign(st, hot.data);
+  if (hot && hot.snapshot) { try { hot.snapshot(function () { return st; }); } catch (e) {} }
+  function keep() { try { localStorage.setItem('mygold5-ui', JSON.stringify(st)); } catch (e) {} }
+
+  var gOK = function () { return !!(D.google && D.google.ok); };
+  function pts(d, v) { return d.map(function (x, i) { return { t: dms(x), v: v[i] }; }); }
+  function getSeries(key, long) {
+    if (key === 'beli') return pts(D.peg.hist.d, D.peg.hist.jual);
+    if (key === 'jual') return pts(D.peg.hist.d, D.peg.hist.beli);
+    if (!gOK()) return [];
+    var g = long ? D.google.y5 : D.google.y1;
+    return pts(g.d, g.idr);
+  }
+
+  /* ---------- grafik SVG ---------- */
+  function niceTicks(lo, hi, n) {
+    var span = (hi - lo) || Math.abs(hi) * 0.02 || 1, raw = span / n, p = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / p;
+    var step = (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * p, a = Math.floor(lo / step) * step, b = Math.ceil(hi / step) * step, out = [];
+    for (var v = a; v <= b + step / 2; v += step) out.push(v);
+    return { ticks: out, step: step };
+  }
+  function drawChart(host, cfg) {
+    host.replaceChildren();
+    var W = Math.max(260, host.clientWidth || 320), H = cfg.height || (W > 520 ? 300 : 236);
+    var m = { l: 50, r: 14, t: 14, b: 26 };
+    var lines = cfg.series.filter(function (x) { return x.pts.length; });
+    if (!lines.length) { host.appendChild(h('p', { 'class': 'note', text: 'Tidak ada data untuk rentang ini.' })); return; }
+    var lo = Infinity, hi = -Infinity, t0 = Infinity, t1 = -Infinity;
+    lines.forEach(function (L) { L.pts.forEach(function (p) { if (p.v < lo) lo = p.v; if (p.v > hi) hi = p.v; if (p.t < t0) t0 = p.t; if (p.t > t1) t1 = p.t; }); });
+    (cfg.band || []).forEach(function (p) { if (p.lo < lo) lo = p.lo; if (p.hi > hi) hi = p.hi; if (p.t > t1) t1 = p.t; });
+    var nt = niceTicks(lo, hi, 4), y0 = nt.ticks[0], y1 = nt.ticks[nt.ticks.length - 1];
+    var X = function (t) { return m.l + (t1 === t0 ? 0.5 : (t - t0) / (t1 - t0)) * (W - m.l - m.r); };
+    var Y = function (v) { return m.t + (1 - (v - y0) / (y1 - y0)) * (H - m.t - m.b); };
+    var dec = Math.min(3, Math.max(1, Math.ceil(-Math.log10(nt.step / 1e6) - 1e-9)));
+    var svg = s('svg', { viewBox: '0 0 ' + W + ' ' + H, height: H, role: 'img', 'aria-label': cfg.label || 'Grafik harga emas' });
+    nt.ticks.forEach(function (v) {
+      svg.appendChild(s('line', { 'class': 'grid', x1: m.l, x2: W - m.r, y1: Y(v), y2: Y(v) }));
+      var tx = s('text', { 'class': 'axis', x: m.l - 8, y: Y(v) + 4, 'text-anchor': 'end' }); tx.textContent = num(v / 1e6, dec) + ' jt'; svg.appendChild(tx);
+    });
+    var nx = W < 430 ? 4 : 6, long = (t1 - t0) > 400 * DAY;
+    for (var i = 0; i < nx; i++) {
+      var tt = t0 + (t1 - t0) * i / (nx - 1);
+      var lx = s('text', { 'class': 'axis', x: X(tt), y: H - 7, 'text-anchor': i === 0 ? 'start' : i === nx - 1 ? 'end' : 'middle' });
+      lx.textContent = (long ? fMY : fD).format(tt); svg.appendChild(lx);
+    }
+    if (cfg.band && cfg.band.length) {
+      var d = 'M' + cfg.band.map(function (p) { return X(p.t).toFixed(1) + ' ' + Y(p.hi).toFixed(1); }).join('L') +
+        'L' + cfg.band.slice().reverse().map(function (p) { return X(p.t).toFixed(1) + ' ' + Y(p.lo).toFixed(1); }).join('L') + 'Z';
+      var bp = s('path', { d: d, 'fill-opacity': '0.16', stroke: 'none' }); bp.style.fill = cfg.bandColor; svg.appendChild(bp);
+    }
+    if (cfg.todayT != null) {
+      svg.appendChild(s('line', { 'class': 'today', x1: X(cfg.todayT), x2: X(cfg.todayT), y1: m.t, y2: H - m.b }));
+      var tl = s('text', { 'class': 'axis', x: X(cfg.todayT) - 6, y: m.t + 10, 'text-anchor': 'end' }); tl.textContent = 'Hari ini'; svg.appendChild(tl);
+    }
+    lines.forEach(function (L) {
+      var p = s('path', { 'class': 'ln', d: 'M' + L.pts.map(function (q) { return X(q.t).toFixed(1) + ' ' + Y(q.v).toFixed(1); }).join('L') });
+      p.style.stroke = L.color; if (L.dash) p.setAttribute('stroke-dasharray', '5 5'); svg.appendChild(p);
+    });
+    lines.forEach(function (L) {
+      if (L.noEnd) return; var q = L.pts[L.pts.length - 1];
+      var c = s('circle', { 'class': 'end', cx: X(q.t), cy: Y(q.v), r: 4.5 }); c.style.fill = L.color; svg.appendChild(c);
+    });
+    var cross = s('line', { 'class': 'cross', y1: m.t, y2: H - m.b, visibility: 'hidden' }); svg.appendChild(cross);
+    var dots = lines.map(function (L) { var c = s('circle', { 'class': 'end', r: 4.5, visibility: 'hidden' }); c.style.fill = L.color; svg.appendChild(c); return c; });
+    var hit = s('rect', { x: m.l, y: 0, width: W - m.l - m.r, height: H, fill: 'transparent' }); svg.appendChild(hit);
+    var tip = h('div', { 'class': 'tip', hidden: '' }); host.appendChild(svg); host.appendChild(tip);
+    function near(arr, t) { var b = null, bd = Infinity; for (var i = 0; i < arr.length; i++) { var dd = Math.abs(arr[i].t - t); if (dd < bd) { bd = dd; b = arr[i]; } } return b; }
+    var grid = []; lines.forEach(function (L) { L.pts.forEach(function (p) { grid.push(p); }); });
+    function move(ev) {
+      var r = svg.getBoundingClientRect(), px = (ev.clientX - r.left) * (W / r.width);
+      var t = t0 + (Math.min(Math.max(px, m.l), W - m.r) - m.l) / (W - m.l - m.r) * (t1 - t0);
+      var snap = near(grid, t); if (!snap) return; t = snap.t;
+      var tol = Math.max(4 * DAY, (t1 - t0) / 40);
+      cross.setAttribute('x1', X(t)); cross.setAttribute('x2', X(t)); cross.setAttribute('visibility', 'visible');
+      tip.replaceChildren(h('b', { text: fDY.format(t) + (cfg.todayT != null && t > cfg.todayT ? ' · perkiraan' : '') }));
+      lines.forEach(function (L, i) {
+        var q = near(L.pts, t), ok = q && Math.abs(q.t - t) <= tol && !(L.onlyAfter != null && t <= L.onlyAfter) && !(L.onlyUntil != null && t > L.onlyUntil);
+        dots[i].setAttribute('visibility', ok ? 'visible' : 'hidden');
+        if (!ok) return;
+        dots[i].setAttribute('cx', X(q.t)); dots[i].setAttribute('cy', Y(q.v));
+        var sw = h('i'); sw.style.setProperty('--c', L.color);
+        tip.appendChild(h('span', {}, [sw, L.name + '  ' + rp(q.v)]));
+      });
+      if (cfg.band) { var bq = near(cfg.band, t); if (bq && bq.t === t && bq.hi > bq.lo) tip.appendChild(h('span', {}, ['Rentang 80%  ' + rp(bq.lo) + ' – ' + rp(bq.hi)])); }
+      tip.hidden = false;
+      var cssX = X(t) * (r.width / W), tw = tip.offsetWidth;
+      tip.style.left = Math.max(0, Math.min(r.width - tw, cssX + 12 + tw > r.width ? cssX - tw - 12 : cssX + 12)) + 'px';
+    }
+    function leave() { tip.hidden = true; cross.setAttribute('visibility', 'hidden'); dots.forEach(function (c) { c.setAttribute('visibility', 'hidden'); }); }
+    svg.addEventListener('pointerdown', move); svg.addEventListener('pointermove', move);
+    svg.addEventListener('pointerleave', leave); svg.addEventListener('pointercancel', leave);
+  }
+
+  /* ---------- perkiraan: Holt tren teredam pada log harga ---------- */
+  function forecast(vals, H) {
+    var x = vals.map(Math.log), n = x.length, evalN = Math.min(90, Math.floor(n / 4));
+    var evalStart = n - H - evalN;                    // asal uji: evalStart .. n-1-H
+    function run(a, b, phi, visit) {
+      var l = x[0], tr = 0;
+      for (var t = 1; t < n; t++) { var pl = l; l = a * x[t] + (1 - a) * (pl + phi * tr); tr = b * (l - pl) + (1 - b) * phi * tr; visit(t, l, tr); }
+      return [l, tr];
+    }
+    function ahead(l, tr, phi, k) { var sum = 0, p = 1; for (var i = 0; i < k; i++) { p *= phi; sum += p; } return l + sum * tr; }
+    var best = null;
+    [0.3, 0.5, 0.7, 0.85, 1].forEach(function (a) { [0, 0.02, 0.05, 0.1, 0.2, 0.35].forEach(function (b) { [0.8, 0.9, 0.96].forEach(function (phi) {
+      var sse = 0;
+      run(a, b, phi, function (t, l, tr) { if (t >= 30 && t + H < evalStart) { var e = x[t + H] - ahead(l, tr, phi, H); sse += e * e; } });
+      if (!best || sse < best.sse) best = { a: a, b: b, phi: phi, sse: sse };
+    }); }); });
+    var se = [], cnt = 0, mape = 0, naive = 0; for (var k = 0; k <= H; k++) se.push(0);
+    var last = run(best.a, best.b, best.phi, function (t, l, tr) {
+      if (t < evalStart || t + H > n - 1) return;
+      for (var k = 1; k <= H; k++) { var e = x[t + k] - ahead(l, tr, best.phi, k); se[k] += e * e; }
+      cnt++; mape += Math.abs(Math.exp(ahead(l, tr, best.phi, H)) - vals[t + H]) / vals[t + H]; naive += Math.abs(vals[t] - vals[t + H]) / vals[t + H];
+    });
+    var out = [];
+    for (var j = 1; j <= H; j++) {
+      var f = ahead(last[0], last[1], best.phi, j), sd = Math.sqrt(se[j] / Math.max(1, cnt));
+      out.push({ mid: Math.exp(f), lo: Math.exp(f - 1.2816 * sd), hi: Math.exp(f + 1.2816 * sd) });
+    }
+    return { days: out, mape: 100 * mape / Math.max(1, cnt), naive: 100 * naive / Math.max(1, cnt), n: cnt, par: best };
+  }
+  window.__mygold5Forecast = forecast;
+
+  /* ---------- bagian-bagian ---------- */
+  function renderHero() {
+    var p = D.peg, hist = p.hist, n = hist.jual.length;
+    $('h-beli').replaceChildren('Rp ' + Math.round(p.jual).toLocaleString('id-ID'), h('span', { text: '/ gram' }));
+    var prev = hist.d[n - 1] === p.tgl ? hist.jual[n - 2] : hist.jual[n - 1], diff = p.jual - prev, pc = prev ? 100 * diff / prev : 0;
+    $('h-chg').textContent = arrow(diff) + ' ' + pct(pc) + '  (' + (diff > 0 ? '+' : diff < 0 ? '−' : '') + rp(Math.abs(diff)) + ') dari kemarin';
+    $('h-jual').textContent = rp(p.beli);
+    $('h-spread').textContent = rp(p.jual - p.beli) + ' · ' + num(100 * (p.jual - p.beli) / p.jual, 1) + '%';
+    $('h-asof').textContent = 'Berlaku ' + fDY.format(dms(p.tgl)) + (p.ts ? ' · diubah Pegadaian ' + fT.format(p.ts) + ' WIB' : '');
+  }
+  function renderTiles() {
+    if (!gOK()) {
+      $('t-idr').textContent = '–'; $('t-usd').textContent = 'Google Finance sedang tidak terbaca. Harga Pegadaian tetap diperbarui.';
+      $('t-fx').textContent = '–'; $('t-fxsub').textContent = ''; $('t-prem').textContent = '–'; return;
+    }
+    var g = D.google, u = g.usd, fx = g.fx;
+    $('t-idr').replaceChildren(rp(g.idrGram), h('small', { text: '/ gram' }));
+    $('t-usd').replaceChildren('US$ ' + num(u.harga, 2) + ' per troy ounce  ', h('span', { 'class': 'chg ' + cls(u.pct), text: arrow(u.pct) + ' ' + pct(u.pct) }), '  · ' + wib(u.ts * 1000));
+    $('t-fx').textContent = num(fx.harga, 0);
+    $('t-fxsub').replaceChildren(h('span', { 'class': 'chg ' + cls(fx.pct), text: arrow(fx.pct) + ' ' + pct(fx.pct) }), ' hari ini');
+    var prem = 100 * (D.peg.jual - g.idrGram) / g.idrGram;
+    $('t-prem').textContent = pct(prem, 1);
+    $('t-premsub').textContent = 'Harga beli ' + (prem >= 0 ? 'di atas' : 'di bawah') + ' emas dunia ' + rp(Math.abs(D.peg.jual - g.idrGram)) + ' per gram';
+  }
+  function renderRange() {
+    var box = $('range'); box.replaceChildren();
+    RANGES.forEach(function (r) {
+      var b = h('button', { type: 'button', 'aria-pressed': String(st.range === r[0]), text: r[1] });
+      if (r[0] === '5t' && !gOK()) b.disabled = true;
+      b.addEventListener('click', function () { st.range = r[0]; keep(); renderRange(); renderMain(); });
+      box.appendChild(b);
+    });
+  }
+  function renderMain() {
+    if (st.range === '5t' && !gOK()) st.range = '1t';
+    var r = RANGES.filter(function (x) { return x[0] === st.range; })[0] || RANGES[1], long = r[0] === '5t';
+    var all = SERIES.filter(function (S) { return S.key !== 'dunia' || gOK(); }).map(function (S) { return { key: S.key, name: S.name, color: S.color, pts: getSeries(S.key, long) }; });
+    var tEnd = Math.max.apply(null, all.map(function (S) { return S.pts.length ? S.pts[S.pts.length - 1].t : 0; })), cut = tEnd - r[2] * DAY;
+    all.forEach(function (S) { S.pts = S.pts.filter(function (p) { return p.t >= cut; }); });
+    var shown = all.filter(function (S) { return !st.hide[S.key]; }); if (!shown.length) { st.hide = {}; shown = all; }
+    var lg = $('legend'); lg.replaceChildren();
+    all.forEach(function (S) {
+      var sw = h('i'); sw.style.setProperty('--c', S.color);
+      var b = h('button', { type: 'button', 'aria-pressed': String(!st.hide[S.key]) }, [sw, S.name]);
+      b.addEventListener('click', function () {
+        if (!st.hide[S.key] && shown.length === 1) return;
+        st.hide[S.key] = !st.hide[S.key]; keep(); renderMain();
+      });
+      lg.appendChild(b);
+    });
+    drawChart($('plot-main'), { series: shown, label: 'Grafik harga emas ' + r[3] });
+    var P = shown[0], v = P.pts.map(function (p) { return p.v; }), a = v[0], z = v[v.length - 1], ch = a ? 100 * (z - a) / a : 0;
+    var hiV = Math.max.apply(null, v), loV = Math.min.apply(null, v);
+    $('stats').replaceChildren(
+      h('p', {}, ['Perubahan ' + r[3], h('strong', { 'class': 'num chg ' + cls(ch), text: arrow(ch) + ' ' + pct(ch) })]),
+      h('p', {}, ['Tertinggi', h('strong', { 'class': 'num', text: rp(hiV) })]),
+      h('p', {}, ['Terendah', h('strong', { 'class': 'num', text: rp(loV) })]));
+    var note = $('range-note');
+    note.hidden = false;
+    note.textContent = 'Angka ringkasan untuk seri ' + P.name + '.' + (long ? ' Riwayat Pegadaian tersedia 360 hari terakhir; rentang 5 tahun memakai data mingguan Google Finance.' : '');
+    var tb = $('tbl-main-t'); tb.replaceChildren(h('tr', {}, [h('th', { text: 'Tanggal' })].concat(shown.map(function (S) { return h('th', { text: S.name }); }))));
+    var maps = shown.map(function (S) { var mp = {}; S.pts.forEach(function (p) { mp[p.t] = p.v; }); return mp; });
+    var days = {}; shown.forEach(function (S) { S.pts.forEach(function (p) { days[p.t] = 1; }); });
+    Object.keys(days).map(Number).sort(function (x, y) { return y - x; }).forEach(function (t) {
+      tb.appendChild(h('tr', {}, [h('td', { text: fDY.format(t) })].concat(maps.map(function (mp) { return h('td', { 'class': 'num', text: mp[t] != null ? rp(mp[t]) : '–' }); }))));
+    });
+  }
+  function renderForecast() {
+    var box = $('ftarget'); box.replaceChildren();
+    [['beli', 'Harga beli'], ['jual', 'Jual kembali']].forEach(function (o) {
+      var b = h('button', { type: 'button', 'aria-pressed': String(st.ftarget === o[0]), text: o[1] });
+      b.addEventListener('click', function () { st.ftarget = o[0]; keep(); renderForecast(); }); box.appendChild(b);
+    });
+    var key = st.ftarget === 'jual' ? 'jual' : 'beli', P = getSeries(key), vals = P.map(function (p) { return p.v; });
+    var color = key === 'beli' ? 'var(--s-beli)' : 'var(--s-jual)', nm = key === 'beli' ? 'Harga beli' : 'Jual kembali';
+    $('f-target-lbl').textContent = nm + ' Pegadaian';
+    var F = forecast(vals, 7), last = P[P.length - 1];
+    var fp = F.days.map(function (d, i) { return { t: last.t + (i + 1) * DAY, v: Math.round(d.mid / 1000) * 1000, lo: Math.round(d.lo / 1000) * 1000, hi: Math.round(d.hi / 1000) * 1000 }; });
+    var end = fp[6], ch = 100 * (end.v - last.v) / last.v, dir = ch > 0.3 ? 'up' : ch < -0.3 ? 'down' : 'flat';
+    $('f-big').textContent = rp(end.v);
+    var pill = $('f-dir'); pill.className = 'pill ' + dir;
+    pill.textContent = arrow(dir === 'flat' ? 0 : ch) + ' ' + (dir === 'up' ? 'Cenderung naik' : dir === 'down' ? 'Cenderung turun' : 'Cenderung datar') + ' ' + pct(ch, 1);
+    $('f-lead').replaceChildren('Perkiraan untuk ', h('b', { text: fWD.format(end.t) }), ', dari ' + rp(last.v) + ' hari ini. Dengan keyakinan 80% harga berada di antara ', h('b', { 'class': 'num', text: rp(end.lo) + ' – ' + rp(end.hi) }), '.');
+    var histPts = P.slice(-45);
+    drawChart($('plot-fc'), {
+      height: 220, label: 'Grafik perkiraan harga emas 7 hari', todayT: last.t, bandColor: color,
+      band: [{ t: last.t, lo: last.v, hi: last.v }].concat(fp.map(function (p) { return { t: p.t, lo: p.lo, hi: p.hi }; })),
+      series: [{ name: nm, color: color, pts: histPts, noEnd: true, onlyUntil: last.t }, { name: 'Perkiraan', color: color, dash: true, pts: [last].concat(fp), onlyAfter: last.t }]
+    });
+    var tb = $('f-table'); tb.replaceChildren(h('tr', {}, [h('th', { text: 'Hari' }), h('th', { text: 'Perkiraan' }), h('th', { text: 'Rentang 80%' })]));
+    fp.forEach(function (p) { tb.appendChild(h('tr', {}, [h('td', { text: fWD.format(p.t) }), h('td', { 'class': 'num', text: rp(p.v) }), h('td', { 'class': 'num', text: num(p.lo / 1e6, 3) + ' – ' + num(p.hi / 1e6, 3) + ' jt' })])); });
+    var better = F.mape < F.naive * 0.98;
+    $('f-acc').textContent = 'Uji pada ' + F.n + ' hari terakhir: perkiraan 7 hari meleset rata-rata ' + num(F.mape, 2) + '%. Pembanding, anggapan harga tidak berubah meleset ' + num(F.naive, 2) + '%. ' +
+      (better ? 'Model sedikit lebih tepat daripada pembanding itu.' : 'Model belum lebih tepat daripada pembanding itu, jadi andalkan rentangnya, bukan angka tengahnya.');
+  }
+  function renderBars() {
+    var bars = D.peg.bars || [], box = $('merek'); box.replaceChildren();
+    if (!bars.length) { $('b-table').replaceChildren(h('tr', {}, [h('td', { text: 'Daftar emas batangan belum tersedia.' })])); return; }
+    if (st.merek >= bars.length) st.merek = 0;
+    bars.forEach(function (b, i) {
+      var bt = h('button', { type: 'button', 'aria-pressed': String(i === st.merek), text: b.merek });
+      bt.addEventListener('click', function () { st.merek = i; keep(); renderBars(); }); box.appendChild(bt);
+    });
+    var B = bars[st.merek]; $('b-asof').textContent = B.tgl ? 'Berlaku ' + fDY.format(dms(B.tgl)) : '';
+    var tb = $('b-table'); tb.replaceChildren(h('tr', {}, [h('th', { text: 'Berat' }), h('th', { text: 'Harga' }), h('th', { text: 'Per gram' })]));
+    B.rows.forEach(function (r) { tb.appendChild(h('tr', {}, [h('td', { 'class': 'num', text: num(r[0], r[0] % 1 ? (r[0] * 10 % 1 ? 2 : 1) : 0) + ' gram' }), h('td', { 'class': 'num', text: rp(r[1]) }), h('td', { 'class': 'num', text: rp(r[1] / r[0]) })])); });
+  }
+  function renderCalc() {
+    var g = parseFloat(String(st.gram).replace(/\./g, '').replace(',', '.')), ok = isFinite(g) && g > 0;
+    $('c-beli').textContent = ok ? rp(g * D.peg.jual) : '–';
+    $('c-jual').textContent = ok ? rp(g * D.peg.beli) : '–';
+    $('c-selisih').textContent = ok ? rp(g * (D.peg.jual - D.peg.beli)) : '–';
+  }
+  function renderStatus() {
+    var age = Date.now() - D.dibuat, stale = age > 3 * 3600000, m = Math.max(0, Math.round(age / 60000));
+    $('status').classList.toggle('stale', stale);
+    var ago = m < 1 ? 'baru saja' : m < 60 ? m + ' menit lalu' : m < 1440 ? Math.floor(m / 60) + ' jam lalu' : Math.floor(m / 1440) + ' hari lalu';
+    $('status-text').replaceChildren(stale ? 'Data tertunda · ' : 'Diperbarui ', h('b', { text: fT.format(D.dibuat) + ' WIB' }), ' · ' + ago);
+    $('foot-time').textContent = 'Data diambil ' + wib(D.dibuat) + '. Harga Pegadaian berganti beberapa kali sehari; emas dunia mengikuti jam pasar.';
+  }
+  function renderAll() { renderStatus(); renderHero(); renderTiles(); renderRange(); renderMain(); renderForecast(); renderBars(); renderCalc(); }
+
+  /* ---------- kalkulator ---------- */
+  var inp = $('calc-gram'); inp.value = st.gram;
+  inp.addEventListener('input', function () { st.gram = inp.value; keep(); renderCalc(); });
+  [1, 5, 10, 25, 100].forEach(function (g) {
+    var b = h('button', { type: 'button', text: g + ' g' });
+    b.addEventListener('click', function () { st.gram = String(g); inp.value = st.gram; keep(); renderCalc(); }); $('calc-quick').appendChild(b);
+  });
+
+  if (window.innerWidth >= 860) $('tbl-main').open = true;
+  renderAll();
+
+  /* ---------- gambar ulang saat ukuran berubah, cek data baru berkala ---------- */
+  var lastW = window.innerWidth, raf = 0;
+  window.addEventListener('resize', function () {
+    if (window.innerWidth === lastW) return; lastW = window.innerWidth;
+    cancelAnimationFrame(raf); raf = requestAnimationFrame(function () { renderMain(); renderForecast(); });
+  });
+  setInterval(renderStatus, 30000);
+  function poll() {
+    fetch('data.js', { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : null; }).then(function (t) {
+      if (!t) return; var d = JSON.parse(t.slice(t.indexOf('{'), t.lastIndexOf('}') + 1));
+      if (d && d.peg && d.dibuat > D.dibuat) { D = d; renderAll(); }
+    }).catch(function () {});
+  }
+  poll();
+  setInterval(poll, 5 * 60000);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) { poll(); renderStatus(); } });
+})();
+</script>
+</body>
+</html>

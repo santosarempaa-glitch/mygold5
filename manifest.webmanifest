@@ -1,0 +1,15 @@
+{
+  "name": "myGold5",
+  "short_name": "myGold5",
+  "description": "Pantau harga emas Indonesia: Pegadaian dan Google Finance.",
+  "lang": "id",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0C1018",
+  "theme_color": "#C8952B",
+  "icons": [
+    { "src": "ikon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "ikon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
