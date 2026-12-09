@@ -14,7 +14,7 @@ Dasbor harga emas Indonesia untuk ponsel dan tablet.
 | --- | --- |
 | `index.html` | Halaman aplikasi. Membaca `data.js`, lalu mengecek data baru tiap 5 menit. |
 | `ambil-harga.py` | Mengambil harga dari pegadaian.co.id dan google.com/finance, menulis `data.js`. Hanya pustaka bawaan Python. |
-| `.github/workflows/perbarui-harga.yml` | Robot GitHub Actions: menjalankan skrip tiap 30 menit dan menerbitkan hasilnya ke GitHub Pages. |
+| `.github/workflows/perbarui-harga.yml` | Robot GitHub Actions: menjalankan skrip dan menerbitkan hasilnya ke GitHub Pages, lalu memesan jalan berikutnya 30 menit kemudian. Jadwal cron hanya cadangan. |
 | `manifest.webmanifest`, `ikon-192.png`, `ikon-512.png` | Agar bisa dipasang di layar utama ponsel seperti aplikasi. |
 
 Bila Pegadaian gagal dibaca, robot berhenti tanpa menerbitkan, sehingga halaman tetap memakai data terakhir yang benar. Bila hanya Google yang gagal, bagian emas dunia disembunyikan dan harga Pegadaian tetap tampil.
@@ -35,4 +35,4 @@ python3 -m http.server 8000   # lalu buka http://localhost:8000
 
 ## Catatan
 
-Jadwal GitHub Actions bisa terlambat beberapa menit saat server GitHub sibuk. Angka dapat berbeda dari harga transaksi di gerai. myGold5 adalah alat pantau pribadi, tidak berafiliasi dengan Pegadaian maupun Google, dan bukan saran investasi.
+Penjadwal GitHub sering menunda atau melewatkan jadwal, jadi robot memesan sendiri jalan berikutnya. Agar penantian 30 menit itu tidak memakai mesin, buka **Settings → Environments → jeda**, centang **Wait timer**, isi `25` menit, lalu simpan. Angka dapat berbeda dari harga transaksi di gerai. myGold5 adalah alat pantau pribadi, tidak berafiliasi dengan Pegadaian maupun Google, dan bukan saran investasi.

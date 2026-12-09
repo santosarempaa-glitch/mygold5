@@ -1,8 +1,12 @@
 name: Perbarui harga emas
 
+# Tiap jalan menerbitkan harga terbaru, lalu memesan jalan berikutnya 30 menit kemudian
+# (job "lanjut"). Jadwal cron di bawah hanya cadangan untuk menyalakan ulang rantai itu,
+# karena penjadwal GitHub sering menunda atau melewatkan jadwal.
+
 on:
   schedule:
-    - cron: "7,37 * * * *"   # tiap 30 menit (waktu UTC, bisa tertunda beberapa menit)
+    - cron: "7,37 * * * *"
   workflow_dispatch:
   push:
     branches: [main]
@@ -12,14 +16,14 @@ permissions:
   contents: write
   pages: write
   id-token: write
-
-concurrency:
-  group: pages
-  cancel-in-progress: false
+  actions: write
 
 jobs:
   terbit:
     runs-on: ubuntu-latest
+    concurrency:
+      group: pages
+      cancel-in-progress: false
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
@@ -50,4 +54,39 @@ jobs:
             git add data.js
             git commit -m "Data harga ${baru}"
             git push
+          fi
+
+  lanjut:
+    # Memesan jalan berikutnya. Berjalan juga bila "terbit" gagal, agar rantai tidak putus.
+    needs: terbit
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    # Bila environment "jeda" diberi Wait timer 25 menit di Settings > Environments,
+    # penantian terjadi tanpa memakai mesin. Tanpa itu, langkah di bawah menunggu sendiri.
+    environment: jeda
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      RUN_ID: ${{ github.run_id }}
+      RUN_NUMBER: ${{ github.run_number }}
+    steps:
+      - name: Tunggu sampai 30 menit sejak jalan ini dimulai
+        run: |
+          mulai=$(gh api "repos/$REPO/actions/runs/$RUN_ID" --jq .run_started_at || true)
+          if [ -n "$mulai" ]; then
+            sisa=$(( $(date -d "$mulai" +%s) + 1740 - $(date +%s) ))
+          else
+            sisa=1500
+          fi
+          if [ "$sisa" -gt 0 ]; then echo "Menunggu $sisa detik"; sleep "$sisa"; fi
+
+      - name: Pesan jalan berikutnya bila belum ada yang lebih baru
+        run: |
+          lebih_baru=$(gh api "repos/$REPO/actions/workflows/perbarui-harga.yml/runs?per_page=20" \
+            --jq "[.workflow_runs[] | select(.run_number > $RUN_NUMBER)] | length")
+          if [ "$lebih_baru" = "0" ]; then
+            gh api -X POST "repos/$REPO/actions/workflows/perbarui-harga.yml/dispatches" -f ref=main
+            echo "Jalan berikutnya dipesan."
+          else
+            echo "Sudah ada $lebih_baru jalan yang lebih baru; rantai diteruskan oleh jalan itu."
           fi
