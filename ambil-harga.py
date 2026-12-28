@@ -1,15 +1,20 @@
 #!/usr/bin/env python3
-"""myGold5: ambil harga emas dari Pegadaian dan Google Finance, tulis data.js.
+"""myGold5: ambil harga emas dari Pegadaian dan harga emas dunia, tulis data.js.
 
 Pakai: python3 ambil-harga.py [folder-keluaran]
 Keluar dengan kode 1 (tanpa menulis berkas) bila data Pegadaian gagal diambil.
-Bila hanya Google yang gagal, berkas tetap ditulis dengan google.ok = false.
+Bila hanya emas dunia yang gagal, berkas tetap ditulis dengan google.ok = false.
+
+Emas dunia dan kurs memakai paket data terbuka @fawazahmed0/currency-api (terbit sekali sehari).
+Google Finance tidak dipakai lagi: sejak 17 Desember 2026 ia meminta verifikasi bagi akses otomatis.
+Nama kunci "google" di data.js dipertahankan agar halaman yang sudah terbuka tetap cocok.
 """
-import json, os, re, sys, time, urllib.parse, urllib.request
+import datetime, io, json, os, sys, tarfile, time, urllib.request
 
 UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36"
 PEG = "https://pegadaian.co.id/"
-GF = "https://www.google.com/finance/"
+CDN = "https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@{v}/v1/currencies/{c}.min.json"
+NPM = "https://registry.npmjs.org/@fawazahmed0/currency-api/-/currency-api-{v}.tgz"
 TROY = 31.1034768  # gram per troy ounce
 
 
@@ -79,69 +84,97 @@ def pegadaian():
     return out
 
 
-def gf_quote(sym):
-    html = get(GF + "quote/" + sym)
-    found = []
-
-    def walk(x):
-        if isinstance(x, list):
-            if (len(x) > 11 and sym in x and isinstance(x[5], list) and len(x[5]) >= 3
-                    and isinstance(x[5][0], (int, float)) and isinstance(x[7], (int, float))
-                    and isinstance(x[11], list) and x[11]):
-                found.append(x)
-            for y in x:
-                walk(y)
-
-    for m in re.finditer(r"AF_initDataCallback\(\{key: 'ds:\d+', hash: '[^']+', data:(.*?), sideChannel", html, re.S):
-        try:
-            walk(json.loads(m.group(1)))
-        except ValueError:
-            continue
-        if found:
-            break
-    if not found:
-        raise RuntimeError(f"kutipan {sym} tidak ditemukan di Google Finance")
-    row = found[0]
-    return {"harga": row[5][0], "ubah": row[5][1], "pct": row[5][2], "prev": row[7], "ts": row[11][0]}
-
-
-def gf_hist(entity, window):
-    inner = json.dumps([[entity], window, None, None, None, None, None, 0])
-    body = "f.req=" + urllib.parse.quote(json.dumps([[["AiCwsd", inner, None, "generic"]]]))
-    txt = get(GF + "_/GoogleFinanceUi/data/batchexecute?rpcids=AiCwsd&hl=id&rt=c", body.encode())
-    payload = None
-    for line in txt.splitlines():
-        if line.startswith('[["wrb.fr"'):
-            payload = json.loads(json.loads(line)[0][2])
-            break
-    pts = {}
-    for p in payload[0][0][3][0][1]:
-        y, mo, d = p[0][0], p[0][1], p[0][2]
-        pts[f"{y:04d}-{mo:02d}-{d:02d}"] = p[1][0]
-    return pts
-
-
-def google():
-    gold_e, fx_e = [None, ["GCW00", "COMEX"]], [None, None, ["USD", "IDR"]]
-    g, fx = gf_quote("GCW00:COMEX"), gf_quote("USD-IDR")
-    out = {"ok": True, "usd": g, "fx": fx, "idrGram": round(g["harga"] * fx["harga"] / TROY),
-           "idrGramPrev": round(g["prev"] * fx["prev"] / TROY)}
-
-    def joined(window):
-        gh, fh = gf_hist(gold_e, window), gf_hist(fx_e, window)
-        fdays, days, idr, usd = sorted(fh), [], [], []
-        for d in sorted(gh):
-            prior = [x for x in fdays if x <= d]
-            if not prior:
-                continue
-            days.append(d); usd.append(round(gh[d], 2)); idr.append(round(gh[d] * fh[prior[-1]] / TROY))
-        return {"d": days, "idr": idr, "usd": usd}
-
-    out["y1"] = joined(6)   # 1 tahun, harian
-    out["y5"] = joined(7)   # 5 tahun, mingguan
-    if len(out["y1"]["d"]) < 100:
-        raise RuntimeError("riwayat Google terlalu pendek")
+def ambil_cdn(v):
+    out = {}
+    for c in ("xau", "usd"):
+        with urllib.request.urlopen(urllib.request.Request(CDN.format(v=v, c=c), headers={"User-Agent": UA}), timeout=20) as r:
+            out[c] = json.load(r)
     return out
+
+
+def ambil_npm(v):
+    with urllib.request.urlopen(NPM.format(v=v), timeout=60) as r:
+        t = tarfile.open(fileobj=io.BytesIO(r.read()))
+    return {c: json.load(t.extractfile(f"package/v1/currencies/{c}.min.json")) for c in ("xau", "usd")}
+
+
+def kurs_hari(d):
+    """(US$ per troy ounce, rupiah per US$) untuk satu tanggal, atau None bila tidak tersedia."""
+    v = f"{d.year}.{d.month}.{d.day}"
+    for ambil in (ambil_cdn, ambil_npm):
+        try:
+            x = ambil(v)
+            usd, idr = float(x["xau"]["xau"]["usd"]), float(x["usd"]["usd"]["idr"])
+            if x["xau"]["date"] == d.isoformat() and usd > 0 and idr > 0:
+                return usd, idr
+        except Exception:  # noqa: BLE001  (hari yang tidak terbit memang ada)
+            continue
+    return None
+
+
+def riwayat_awal(folder):
+    """Riwayat tersimpan: data.js terakhir bila lengkap, kalau tidak berkas benih dari Google Finance."""
+    try:
+        with open(os.path.join(folder, "data.js"), encoding="utf-8") as f:
+            t = f.read()
+        g = json.loads(t[t.index("{"):t.rindex("}") + 1])["google"]
+        if g.get("ok") and g.get("sumber") == "currency-api":
+            return g, True
+    except (OSError, ValueError, KeyError):
+        pass
+    with open(os.path.join(folder, "riwayat-dunia.json"), encoding="utf-8") as f:
+        return json.load(f), False
+
+
+def emas_dunia(folder, hari_ini=None):
+    hari_ini = hari_ini or datetime.datetime.now(datetime.timezone.utc).date()
+    satu = datetime.timedelta(days=1)
+    lama, dari_paket = riwayat_awal(folder)
+    y1 = {d: (u, i) for d, u, i in zip(lama["y1"]["d"], lama["y1"]["usd"], lama["y1"]["idr"])}
+    y5 = {d: (u, i) for d, u, i in zip(lama["y5"]["d"], lama["y5"]["usd"], lama["y5"]["idr"])}
+    jumat = lambda d: datetime.date.fromisoformat(d).weekday() == 4
+    akhir = max(y1)
+    if not jumat(max(y5)):
+        del y5[max(y5)]                     # titik terakhir 5 tahun bersifat sementara
+    # titik terakhir dari paket diambil ulang, karena bisa saja tersimpan sebelum hari itu selesai
+    d = datetime.date.fromisoformat(akhir) + (satu * 0 if dari_paket else satu)
+    d = max(d, hari_ini - satu * 45)
+    mentah = {}
+    while d <= hari_ini:
+        k = kurs_hari(d)
+        if k:
+            mentah[d.isoformat()] = k
+        d += satu
+    if not mentah:
+        raise RuntimeError("harga emas dunia tidak tersedia")
+    terbaru = max(mentah)
+    if (hari_ini - datetime.date.fromisoformat(terbaru)).days > 4:
+        raise RuntimeError(f"harga emas dunia terakhir sudah lama: {terbaru}")
+    for t, (usd, kurs) in sorted(mentah.items()):
+        acuan = y1[max(y1)][0]
+        if abs(usd / acuan - 1) > 0.15:
+            raise RuntimeError(f"harga emas dunia {t} tidak wajar: {usd:.2f} terhadap {acuan:.2f}")
+        if datetime.date.fromisoformat(t).weekday() < 5:      # pasar tutup Sabtu dan Minggu
+            y1[t] = (round(usd, 2), round(usd * kurs / TROY))
+            if jumat(t):
+                y5[t] = y1[t]
+    usd, kurs = mentah[terbaru]
+    seb = max(x for x in y1 if x < terbaru)
+    seb_usd, seb_idr = y1[seb]
+    seb_kurs = seb_idr * TROY / seb_usd
+    y5[max(y1)] = y1[max(y1)]
+
+    def susun(y, hari):
+        batas = (hari_ini - satu * hari).isoformat()
+        ds = sorted(x for x in y if x >= batas)
+        return {"d": ds, "idr": [y[x][1] for x in ds], "usd": [y[x][0] for x in ds]}
+
+    ubah = lambda a, b: {"harga": round(a, 2), "ubah": round(a - b, 2), "pct": round(100 * (a - b) / b, 3), "prev": round(b, 2),
+                         "ts": int(datetime.datetime.fromisoformat(terbaru + "T00:00:00+00:00").timestamp())}
+    return {"ok": True, "sumber": "currency-api", "tgl": terbaru, "tglPrev": seb,
+            "usd": ubah(usd, seb_usd), "fx": ubah(kurs, seb_kurs),
+            "idrGram": round(usd * kurs / TROY), "idrGramPrev": seb_idr,
+            "y1": susun(y1, 366), "y5": susun(y5, 1830)}
 
 
 def main():
@@ -153,9 +186,9 @@ def main():
         print("GAGAL Pegadaian:", e)
         sys.exit(1)
     try:
-        data["google"] = google()
+        data["google"] = emas_dunia(os.path.dirname(os.path.abspath(__file__)))
     except Exception as e:  # noqa: BLE001
-        print("PERINGATAN Google gagal:", e)
+        print("PERINGATAN emas dunia gagal:", e)
         data["google"] = {"ok": False, "pesan": str(e)[:200]}
     path = os.path.join(outdir, "data.js")
     with open(path, "w", encoding="utf-8") as f:
@@ -164,7 +197,7 @@ def main():
     print(f"OK {path} ({os.path.getsize(path)} byte)")
     print(f"Pegadaian {p['tgl']}: beli Rp{p['jual']:,}/g, jual kembali Rp{p['beli']:,}/g, riwayat {len(p['hist']['d'])} hari, {len(p['bars'])} merek batangan")
     if g.get("ok"):
-        print(f"Google: emas US${g['usd']['harga']}/oz, USD/IDR {g['fx']['harga']}, Rp{g['idrGram']:,}/g, 1T {len(g['y1']['d'])} titik, 5T {len(g['y5']['d'])} titik")
+        print(f"Emas dunia {g['tgl']}: emas US${g['usd']['harga']}/oz, USD/IDR {g['fx']['harga']}, Rp{g['idrGram']:,}/g, 1T {len(g['y1']['d'])} titik, 5T {len(g['y5']['d'])} titik")
 
 
 if __name__ == "__main__":

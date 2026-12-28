@@ -30,7 +30,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Ambil harga terbaru dari Pegadaian dan Google Finance
+      - name: Ambil harga terbaru dari Pegadaian dan emas dunia
         run: |
           mkdir -p situs
           python3 ambil-harga.py situs

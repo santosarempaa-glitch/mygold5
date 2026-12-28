@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>myGold5</title>
-<meta name="claude:search" content="myGold5 adalah dasbor harga emas Indonesia untuk ponsel dan tablet. Menampilkan harga Tabungan Emas Pegadaian, emas batangan Antam, UBS dan Galeri 24, serta harga emas dunia dan kurs dari Google Finance. Ada grafik harga 1 minggu, 1 bulan, 3 bulan, 1 tahun dan 5 tahun, perkiraan harga 7 hari ke depan, dan kalkulator gram ke rupiah. Gold price tracker, pemantau harga emas.">
+<meta name="claude:search" content="myGold5 adalah dasbor harga emas Indonesia untuk ponsel dan tablet. Menampilkan harga Tabungan Emas Pegadaian, emas batangan Antam, UBS dan Galeri 24, serta harga emas dunia dan kurs USD/IDR. Ada grafik harga 1 minggu, 1 bulan, 3 bulan, 1 tahun dan 5 tahun, perkiraan harga 7 hari ke depan, dan kalkulator gram ke rupiah. Gold price tracker, pemantau harga emas.">
 <meta name="theme-color" content="#C8952B">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -199,7 +199,7 @@ footer p { margin: 0 0 6px; }
 
   <div class="tiles" id="tiles">
     <div class="tile wide">
-      <p class="eyebrow">Emas dunia · Google Finance</p>
+      <p class="eyebrow">Emas dunia · harga spot harian</p>
       <p class="v num" id="t-idr">–</p>
       <p class="sub num" id="t-usd">–</p>
     </div>
@@ -260,9 +260,9 @@ footer p { margin: 0 0 6px; }
   </section>
 
   <footer>
-    <p>Sumber: <a href="https://sahabat.pegadaian.co.id/harga-emas">Pegadaian, Harga Emas Hari Ini</a> untuk Tabungan Emas dan emas batangan; <a href="https://www.google.com/finance/quote/GCW00:COMEX">Google Finance</a> untuk emas dunia (kontrak berjangka COMEX) dan <a href="https://www.google.com/finance/quote/USD-IDR">kurs USD/IDR</a>. Emas dunia per gram = harga per troy ounce × kurs ÷ 31,1035.</p>
+    <p>Sumber: <a href="https://sahabat.pegadaian.co.id/harga-emas">Pegadaian, Harga Emas Hari Ini</a> untuk Tabungan Emas dan emas batangan; <a href="https://github.com/fawazahmed0/exchange-api">Currency API</a> untuk emas dunia (harga spot) dan kurs USD/IDR, terbit sekali sehari. Riwayat emas dunia sampai 15 Desember 2026 berasal dari Google Finance (kontrak berjangka COMEX), sehingga ada sedikit perbedaan di titik sambungnya. Emas dunia per gram = harga per troy ounce × kurs ÷ 31,1035.</p>
     <p id="foot-time"></p>
-    <p>myGold5 adalah alat pantau pribadi, tidak berafiliasi dengan Pegadaian maupun Google. Angka dapat berbeda dari harga transaksi di gerai. Bukan saran investasi.</p>
+    <p>myGold5 adalah alat pantau pribadi, tidak berafiliasi dengan Pegadaian maupun penyedia data lain. Angka dapat berbeda dari harga transaksi di gerai. Bukan saran investasi.</p>
   </footer>
 </div>
 
@@ -452,14 +452,14 @@ footer p { margin: 0 0 6px; }
   }
   function renderTiles() {
     if (!gOK()) {
-      $('t-idr').textContent = '–'; $('t-usd').textContent = 'Google Finance sedang tidak terbaca. Harga Pegadaian tetap diperbarui.';
+      $('t-idr').textContent = '–'; $('t-usd').textContent = 'Harga emas dunia sedang tidak terbaca. Harga Pegadaian tetap diperbarui.';
       $('t-fx').textContent = '–'; $('t-fxsub').textContent = ''; $('t-prem').textContent = '–'; return;
     }
     var g = D.google, u = g.usd, fx = g.fx;
     $('t-idr').replaceChildren(rp(g.idrGram), h('small', { text: '/ gram' }));
-    $('t-usd').replaceChildren('US$ ' + num(u.harga, 2) + ' per troy ounce  ', h('span', { 'class': 'chg ' + cls(u.pct), text: arrow(u.pct) + ' ' + pct(u.pct) }), '  · ' + wib(u.ts * 1000));
+    $('t-usd').replaceChildren('US$ ' + num(u.harga, 2) + ' per troy ounce  ', h('span', { 'class': 'chg ' + cls(u.pct), text: arrow(u.pct) + ' ' + pct(u.pct) }), '  · ' + fDY.format(dms(g.tgl)));
     $('t-fx').textContent = num(fx.harga, 0);
-    $('t-fxsub').replaceChildren(h('span', { 'class': 'chg ' + cls(fx.pct), text: arrow(fx.pct) + ' ' + pct(fx.pct) }), ' hari ini');
+    $('t-fxsub').replaceChildren(h('span', { 'class': 'chg ' + cls(fx.pct), text: arrow(fx.pct) + ' ' + pct(fx.pct) }), ' dari ' + fD.format(dms(g.tglPrev)));
     var prem = 100 * (D.peg.jual - g.idrGram) / g.idrGram;
     $('t-prem').textContent = pct(prem, 1);
     $('t-premsub').textContent = 'Harga beli ' + (prem >= 0 ? 'di atas' : 'di bawah') + ' emas dunia ' + rp(Math.abs(D.peg.jual - g.idrGram)) + ' per gram';
@@ -499,7 +499,7 @@ footer p { margin: 0 0 6px; }
       h('p', {}, ['Terendah', h('strong', { 'class': 'num', text: rp(loV) })]));
     var note = $('range-note');
     note.hidden = false;
-    note.textContent = 'Angka ringkasan untuk seri ' + P.name + '.' + (long ? ' Riwayat Pegadaian tersedia 360 hari terakhir; rentang 5 tahun memakai data mingguan Google Finance.' : '');
+    note.textContent = 'Angka ringkasan untuk seri ' + P.name + '.' + (long ? ' Riwayat Pegadaian tersedia 360 hari terakhir; rentang 5 tahun memakai data mingguan emas dunia.' : '');
     var tb = $('tbl-main-t'); tb.replaceChildren(h('tr', {}, [h('th', { text: 'Tanggal' })].concat(shown.map(function (S) { return h('th', { text: S.name }); }))));
     var maps = shown.map(function (S) { var mp = {}; S.pts.forEach(function (p) { mp[p.t] = p.v; }); return mp; });
     var days = {}; shown.forEach(function (S) { S.pts.forEach(function (p) { days[p.t] = 1; }); });
